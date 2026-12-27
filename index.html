@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chintu's Grocery</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#0f1c17;color:#f4fbf6;padding-bottom:90px}
+header{background:#0f1c17;padding:14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2}
+h1{font-size:21px;margin:0}h2{font-size:18px}
+button{background:#ffc83d;color:#15241d;border:0;border-radius:20px;padding:10px 14px;font-size:15px;font-weight:600}
+header button{background:#20362c;color:#ffc83d}
+input,select{background:#182b23;color:#fff;border:1px solid #2e4a3d;border-radius:14px;width:100%;padding:11px;margin:4px 0;font-size:15px}
+main,section{padding:12px}
+#grid{display:grid;gap:10px}
+.card{background:linear-gradient(135deg,#21402f,#14241d);border:1px solid #34604a;box-shadow:0 6px 16px #0007;border-radius:22px;padding:8px;display:grid;grid-template-columns:120px 1fr;gap:4px 14px;align-items:center}
+.pic{grid-row:1/4;height:120px;border-radius:14px;background-color:#243d32;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:36px}
+.card button{justify-self:start}
+button[data-add],#start{background:linear-gradient(110deg,#ffc83d 40%,#fff3c4 50%,#ffc83d 60%);background-size:250% 100%;animation:shine 3s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:-100% 0}}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0}
+.box{background:#182b23;border-radius:12px;padding:12px;margin-bottom:10px}
+.hide{display:none!important}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding:0 12px}
+#tabs button{background:#182b23;color:#cfe3d7;white-space:nowrap}
+#tabs button.on{background:#ffc83d;color:#15241d}
+#welcome{position:fixed;inset:0;z-index:5;background:#0f1c17 center/cover;display:flex;flex-direction:column;justify-content:flex-end;padding:28px}
+#welcome h2{font-size:38px;margin:0 0 8px}
+#msg{position:fixed;left:12px;right:12px;bottom:16px;z-index:9;background:#fff;color:#000;border-radius:12px;padding:12px;display:none}
+#paylink{display:block;margin:12px;padding:14px;background:#ffc83d;color:#15241d;border-radius:20px;text-align:center;font-weight:700}
+</style>
+</head>
+<body>
+<div id="msg"></div>
+<script>
+function say(t){ const m = document.getElementById('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(m.t); m.t = setTimeout(() => m.style.display = 'none', 6000); }
+window.onerror = (t, f, line) => say('Error: ' + t + ' (line ' + line + ')');
+</script>
+<header><h1>Chintu's Grocery</h1><div><button id="cartBtn">Basket <span id="count">0</span></button> <button id="ownerBtn">Owner</button></div></header>
+
+<div id="welcome"><h2>Chintu's Grocery</h2><p>Fresh vegetables and milk, delivered to your door.</p><button id="start">Start shopping</button></div>
+<div id="shop">
+  <main><input id="search" placeholder="Search vegetables, milk..."></main>
+  <a id="paylink" class="hide"></a>
+  <div id="tabs"></div>
+  <main><div id="grid"></div></main>
+  <p style="text-align:center;font-size:11px;opacity:.6">Photos: Wikimedia Commons. Onion © Colin (CC BY-SA 3.0), Potato USDA, Tomato Wilfredor (CC0), Milk Stefan Kühn (CC BY-SA 3.0)</p>
+</div>
+
+<section id="cartView" class="hide">
+  <button data-go="shop">Back to shop</button>
+  <h2>Your basket</h2><div id="lines" class="box"></div>
+  <div class="box">
+    <input id="cname" placeholder="Your name">
+    <input id="cphone" type="tel" placeholder="Phone number">
+    <input id="caddr" placeholder="Address">
+    <button id="locate">Calculate distance from my location</button>
+    <input id="km" type="number" min="0" max="30" step="0.1" placeholder="Distance in km (max 30)">
+    <p id="total"></p>
+    <button id="payOnline">Pay online (UPI)</button>
+    <button id="payCash">Cash on delivery</button>
+  </div>
+</section>
+
+<section id="login" class="hide">
+  <button data-go="shop">Back to shop</button>
+  <div class="box"><h2>Owner login</h2>
+  <input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Password">
+  <button id="signin">Log in</button></div>
+</section>
+
+<section id="owner" class="hide">
+  <button data-go="shop">Back to shop</button>
+  <h2>Orders</h2><div id="orders"></div>
+  <h2>Items and prices</h2><div id="manage" class="box"></div>
+  <div class="box">
+    <input id="nname" placeholder="Item name">
+    <input id="nprice" type="number" placeholder="Price in Rs">
+    <input id="nunit" placeholder="Unit (kg, litre, piece)">
+    <select id="ncat"><option>Vegetables</option><option>Fruit</option><option>Dairy</option><option>Other</option></select>
+    <label>Photo<input id="nphoto" type="file" accept="image/*"></label>
+    <button id="addItem">Add item</button>
+  </div>
+  <div class="box">
+    <label>Change cover photo<input id="coverFile" type="file" accept="image/*"></label>
+  </div>
+  <div class="box">
+    <button id="setShop">Set this location as the shop</button>
+    <button id="logout">Log out</button>
+  </div>
+</section>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyATuilTrPFmro48liHuvs9Ef5_A1epjENk",
+  authDomain: "chintu--store.firebaseapp.com",
+  databaseURL: "https://chintu--store-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "chintu--store",
+  appId: "1:826133669013:web:d2b07ec18c756dcdb4279c"
+};
+let db = null, auth = null;
+if(window.firebase){
+  firebase.initializeApp(firebaseConfig); db = firebase.database(); auth = firebase.auth();
+}
+const UPI_ID = "7996011245@ybl";
+
+const $ = id => document.getElementById(id);
+function load(k, d){ try{ return JSON.parse(localStorage.getItem('cg2_'+k)) ?? d }catch(e){ return d } }
+function save(k, v){ try{ localStorage.setItem('cg2_'+k, JSON.stringify(v)) }catch(e){ say('Could not save on this phone') } }
+
+const WIKI = f => 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f) + '?width=500';
+const STOCK = {onion:WIKI('Onion on White.JPG'), potato:WIKI('Patates.jpg'), tomato:WIKI('Tomatoes.jpg'), milk:WIKI('Milk glass.jpg')};
+
+const defaults = () => [
+  {id:1,name:'Onion',price:34,unit:'kg'},
+  {id:2,name:'Potato',price:30,unit:'kg'},
+  {id:3,name:'Tomato',price:40,unit:'kg'},
+  {id:4,name:'Milk',price:60,unit:'litre'}
+];
+let items = load('items', defaults());
+let cart = load('cart', {}), orderList = [], shopPos = load('pos', null);
+
+const safe = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const show = v => ['shop','cartView','login','owner'].forEach(x => $(x).classList.toggle('hide', x !== v));
+const subtotal = () => items.reduce((s,i) => s + i.price * (cart[i.id] || 0), 0);
+const delivery = () => Math.ceil((Number($('km').value) || 0) * 2);
+
+let cat = 'All';
+const catOf = i => i.cat || (i.name === 'Milk' ? 'Dairy' : 'Vegetables');
+function render(){
+  items = Object.values(items || {}).filter(i => i && i.name && i.price);
+  if(!items.length) items = defaults();
+  items.forEach((i,n) => { i.id = i.id || n+1; i.name = String(i.name); i.unit = i.unit || 'kg'; });
+  $('tabs').innerHTML = ['All','Vegetables','Fruit','Dairy','Other'].map(c => `<button data-cat="${c}" class="${c===cat?'on':''}">${c}</button>`).join('');
+  const cover = items.find(i => i.cover), hero = items.find(i => i.photo);
+  const back = cover ? cover.cover : hero ? hero.photo : STOCK.tomato;
+  $('welcome').style.backgroundImage = `linear-gradient(transparent 35%,#0f1c17 90%),url("${back}")`;
+  const q = $('search').value.toLowerCase();
+  $('grid').innerHTML = items.filter(i => i.name.toLowerCase().includes(q) && (cat === 'All' || catOf(i) === cat)).map(i => `
+    <div class="card">
+      <div class="pic" ${i.photo ? `style="background-image:url(${i.photo})"` : ''}>${i.photo ? '' : safe(i.name[0])}</div>
+      <b>${safe(i.name)}</b><div>Rs ${i.price} / ${safe(i.unit)}</div>
+      <button data-add="${i.id}">${cart[i.id] ? `Added: ${cart[i.id]} (+1)` : 'Add'}</button>
+    </div>`).join('');
+  document.querySelectorAll('#grid .card').forEach(card => {
+    const item = items.find(i => i.id == card.querySelector('[data-add]').dataset.add);
+    const url = !item.photo && STOCK[item.name.toLowerCase().trim()];
+    if(!url) return;
+    const pic = card.querySelector('.pic'), img = new Image();
+    img.onload = () => { pic.style.backgroundImage = `url("${url}")`; pic.textContent = ''; };
+    img.src = url;
+  });
+  $('count').textContent = Object.values(cart).reduce((a,b) => a+b, 0);
+  $('lines').innerHTML = items.filter(i => cart[i.id]).map(i => `
+    <div class="row"><span>${safe(i.name)} Rs ${i.price * cart[i.id]}</span>
+    <span><button data-less="${i.id}">-</button> ${cart[i.id]} <button data-add="${i.id}">+</button></span></div>`).join('') || 'Basket is empty';
+  $('total').textContent = `Items Rs ${subtotal()} + delivery Rs ${delivery()} = Rs ${subtotal()+delivery()}`;
+  $('manage').innerHTML = items.map(i => `
+    <div class="row"><span>${safe(i.name)}</span>
+    <input type="number" data-price="${i.id}" value="${i.price}" style="width:80px">
+    <label style="background:#ffc83d;color:#15241d;border-radius:20px;padding:8px">📷<input type="file" accept="image/*" data-photo="${i.id}" hidden></label>
+    <button data-del="${i.id}">Remove</button></div>`).join('');
+  $('orders').innerHTML = orderList.map(([key,o]) => `
+    <div class="box"><b>${safe(o.name)}</b>, ${safe(o.phone)}<br>${safe(o.addr)} (${safe(o.km)} km)<br>${safe(o.list)}<br>Rs ${safe(o.total)}, ${safe(o.pay)}<br><small>${safe(o.time)}</small><br>
+    ${o.status === 'Delivered' ? '<b>✅ Delivered</b>' : `<button data-done="${safe(key)}">Mark delivered</button>`}</div>`).join('') || '<p>No orders yet</p>';
+}
+
+function flyToBasket(button){
+  const pic = button.closest('.card').querySelector('.pic');
+  const a = pic.getBoundingClientRect(), b = $('cartBtn').getBoundingClientRect(), fly = pic.cloneNode(true);
+  fly.style.cssText += `;position:fixed;z-index:8;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;margin:0;pointer-events:none`;
+  document.body.appendChild(fly);
+  fly.animate([{transform:'none',opacity:1},{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(.15)`,opacity:.4}],
+    {duration:700,easing:'cubic-bezier(.5,-.3,.7,1)'}).onfinish = () => {
+      fly.remove();
+      $('cartBtn').animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}], 300);
+    };
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const d = b.dataset;
+  if(d.add){ if(b.closest('#grid')) flyToBasket(b); cart[d.add] = (cart[d.add] || 0) + 1; }
+  if(d.less){ if(--cart[d.less] <= 0) delete cart[d.less]; }
+  if(d.del && confirm('Remove this item?')){ items = items.filter(i => i.id != d.del); delete cart[d.del]; publish(); }
+  if(d.done && db) db.ref('orders/' + d.done).update({status:'Delivered'}).catch(() => say('Could not update. Log in as owner.'));
+  if(d.go) show(d.go);
+  if(d.cat) cat = d.cat;
+  if(b.id === 'start') $('welcome').classList.add('hide');
+  save('cart', cart); render();
+});
+
+const publish = () => { save('items', items); if(db) db.ref('shop').set({items, pos:shopPos}).catch(() => say('Not saved online. Log in as owner.')); };
+
+$('cartBtn').onclick = () => show('cartView');
+$('ownerBtn').onclick = () => show(auth && auth.currentUser ? 'owner' : 'login');
+$('signin').onclick = () => {
+  if(!auth) return say('Online service did not load. Check internet.');
+  auth.signInWithEmailAndPassword($('email').value, $('pass').value)
+    .then(() => { $('pass').value = ''; show('owner'); }).catch(e => say('Login failed: ' + e.code));
+};
+$('logout').onclick = () => auth.signOut().then(() => show('shop'));
+if(db){
+  db.ref('shop').on('value', s => { const v = s.val(); if(!v) return; items = v.items || []; shopPos = v.pos || null; render(); });
+  auth.onAuthStateChanged(u => {
+    db.ref('orders').off();
+    if(u) db.ref('orders').on('value', s => { orderList = Object.entries(s.val() || {}).reverse(); render(); });
+    else { orderList = []; render(); }
+  });
+}
+$('search').oninput = render;
+$('km').oninput = render;
+
+function shrink(file){
+  return new Promise(done => {
+    if(!file) return done('');
+    const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = 600; c.height = 600 * img.height / img.width;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); done(c.toDataURL('image/jpeg', .7)); };
+    img.src = URL.createObjectURL(file);
+  });
+}
+$('manage').onchange = async e => {
+  const t = e.target;
+  const item = items.find(x => x.id == (t.dataset.price || t.dataset.photo));
+  if(!item) return;
+  if(t.dataset.price && t.value > 0) item.price = Number(t.value);
+  else if(t.dataset.photo && t.files[0]){ item.photo = await shrink(t.files[0]); say('Photo changed'); }
+  else return;
+  publish(); render();
+};
+$('coverFile').onchange = async e => {
+  if(!e.target.files[0]) return;
+  const photo = await shrink(e.target.files[0]);
+  items.forEach(i => delete i.cover);
+  items[0].cover = photo;
+  publish(); render(); say('Cover changed');
+};
+$('addItem').onclick = async () => {
+  const name = $('nname').value.trim(), price = Number($('nprice').value);
+  if(!name || price <= 0) return say('Enter item name and price');
+  items.push({id:Date.now(), name, price, cat:$('ncat').value, unit:$('nunit').value || 'kg', photo: await shrink($('nphoto').files[0])});
+  publish(); $('nname').value = $('nprice').value = $('nphoto').value = ''; render();
+};
+
+function getPos(ok){
+  if(!navigator.geolocation) return say('This browser has no location. Type the km.');
+  say('Finding location...');
+  navigator.geolocation.getCurrentPosition(p => { say('Location found'); ok(p.coords); },
+    e => say(['', 'Location permission is blocked. Open in Chrome and tap Allow.', 'Turn on phone Location (GPS).', 'Location took too long. Try again.'][e.code] + ' (code ' + e.code + ')'),
+    {enableHighAccuracy:true, timeout:20000});
+}
+$('setShop').onclick = () => getPos(c => { shopPos = {lat:c.latitude, lon:c.longitude}; save('pos', shopPos); publish(); say('Shop location set'); });
+$('locate').onclick = () => {
+  if(!shopPos) return say('Shop location is not set. Type the distance in km.');
+  getPos(c => {
+    const r = x => x * Math.PI / 180;
+    const a = Math.sin(r(c.latitude-shopPos.lat)/2)**2 + Math.cos(r(shopPos.lat))*Math.cos(r(c.latitude))*Math.sin(r(c.longitude-shopPos.lon)/2)**2;
+    $('km').value = (12742 * Math.asin(Math.sqrt(a))).toFixed(1); render();
+  });
+};
+
+function valid(){
+  const km = $('km').value;
+  if(!db) return say('Ordering is not available. Check internet.'), false;
+  if(!subtotal()) return say('Basket is empty'), false;
+  if(!$('cname').value || !$('cphone').value || !$('caddr').value) return say('Fill name, phone and address'), false;
+  if(km === '' || km < 0 || km > 30) return say('Distance must be 0 to 30 km'), false;
+  return true;
+}
+function placeOrder(pay, after){
+  const order = {name:$('cname').value, phone:$('cphone').value, addr:$('caddr').value, km:$('km').value,
+    list: items.filter(i => cart[i.id]).map(i => `${i.name} x ${cart[i.id]}`).join(', '),
+    total: subtotal()+delivery(), pay, time:new Date().toLocaleString()};
+  db.ref('orders').push(order).then(() => { cart = {}; save('cart', cart); render(); show('shop'); say('Order placed'); if(after) after(); })
+    .catch(() => say('Order not sent. Please call the shop.'));
+}
+$('payCash').onclick = () => { if(valid()) placeOrder('Cash on delivery'); };
+$('payOnline').onclick = () => {
+  if(!valid()) return;
+  const amount = subtotal() + delivery();
+  placeOrder('UPI Rs ' + amount + ', CHECK PAYMENT', () => {
+    $('paylink').href = `upi://pay?pa=${UPI_ID}&pn=Chintus%20Grocery&am=${amount}&cu=INR`;
+    $('paylink').textContent = 'Pay Rs ' + amount + ' by UPI';
+    $('paylink').classList.remove('hide');
+  });
+};
+render();
+$('ownerBtn').onclick = () => { if(auth) auth.signOut(); show('login'); };
+</script>
+</body>
+</html>
