@@ -293,6 +293,17 @@ $('payOnline').onclick = () => {
 render();
 $('ownerBtn').onclick = () => { if(auth) auth.signOut(); show('login'); };
 </script>
-  pwabuilder-sw.js.
+  </script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./pwabuilder-sw.js')
+    .then(() => console.log('Service Worker registered!'))
+    .catch(error => console.log(error));
+}
+</script>
+
+</body>
+</html>
 </body>
 </html>
