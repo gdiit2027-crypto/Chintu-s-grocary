@@ -1,0 +1,9 @@
+{
+  "name": "Chintu's Grocery",
+  "short_name": "Chintu's",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1c17",
+  "theme_color": "#0f1c17"
+}
