@@ -1,6 +1,4 @@
-
-{
-  "name": "Chintu's Grocery",
+name": "Chintu's Grocery",
   "short_name": "Chintu's",
   "description": "Fresh groceries delivered to your home.",
   "start_url": "./index.html",
