@@ -1,9 +1,11 @@
 {
   "name": "Chintu's Grocery",
   "short_name": "Chintu's",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Order groceries and get them delivered to your home.",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f1c17",
-  "theme_color": "#0f1c17"
+  "theme_color": "#0f1c17",
+  "orientation": "portrait",
+  "icons": []
 }
